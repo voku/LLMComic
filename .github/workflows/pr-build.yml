@@ -28,3 +28,11 @@ jobs:
         run: npm run build:pages
       - name: Verify output
         run: test -f dist/index.html
+      - name: Start the server and request it
+        run: |
+          npm run build
+          NODE_ENV=production node dist/server.cjs &
+          server=$!
+          trap 'kill $server' EXIT
+          curl --retry 20 --retry-delay 1 --retry-connrefused -fsS http://127.0.0.1:3000/api/health
+          curl -fsS http://127.0.0.1:3000/a/deep/link | grep -q 'id="root"'
